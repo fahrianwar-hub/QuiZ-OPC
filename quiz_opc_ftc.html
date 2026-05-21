@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kahoot OPC & FTC</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #5b21b6, #312e81);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      width: 100%;
+      max-width: 900px;
+      border-radius: 25px;
+      padding: 30px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+    }
+
+    h1 {
+      text-align: center;
+      color: #5b21b6;
+      margin-bottom: 20px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    .question {
+      font-size: 32px;
+      font-weight: bold;
+      text-align: center;
+      margin-bottom: 40px;
+      color: #222;
+    }
+
+    .answers {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    button {
+      border: none;
+      border-radius: 18px;
+      padding: 25px;
+      font-size: 20px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      transform: scale(1.03);
+    }
+
+    .red {
+      background: #ef4444;
+      color: white;
+    }
+
+    .blue {
+      background: #3b82f6;
+      color: white;
+    }
+
+    .yellow {
+      background: #facc15;
+      color: black;
+    }
+
+    .green {
+      background: #22c55e;
+      color: white;
+    }
+
+    .start-btn {
+      width: 100%;
+      background: #7c3aed;
+      color: white;
+      margin-top: 20px;
+    }
+
+    input {
+      width: 100%;
+      padding: 18px;
+      border-radius: 12px;
+      border: 1px solid #ccc;
+      font-size: 18px;
+      margin-top: 15px;
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    .score {
+      margin-top: 25px;
+      text-align: center;
+      font-size: 24px;
+      font-weight: bold;
+      color: #5b21b6;
+    }
+
+    @media(max-width:768px){
+      .answers {
+        grid-template-columns: 1fr;
+      }
+
+      .question {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container" id="app"></div>
+
+  <script>
+    const questions = [
+      {
+        question: "Tujuan utama OPC adalah ...",
+        options: [
+          "Mengukur biaya produksi",
+          "Menggambarkan operasi dan inspeksi",
+          "Menghitung waktu baku",
+          "Mengukur produktivitas"
+        ],
+        answer: 1
+      },
+      {
+        question: "Simbol lingkaran pada OPC menunjukkan ...",
+        options: [
+          "Penyimpanan",
+          "Transportasi",
+          "Operasi",
+          "Inspeksi"
+        ],
+        answer: 2
+      },
+      {
+        question: "FTC digunakan untuk ...",
+        options: [
+          "Menghitung biaya bahan baku",
+          "Menggambarkan aliran proses secara detail",
+          "Mengatur struktur organisasi",
+          "Mengukur kualitas"
+        ],
+        answer: 1
+      },
+      {
+        question: "Simbol panah pada FTC berarti ...",
+        options: [
+          "Penyimpanan",
+          "Delay",
+          "Operasi",
+          "Transportasi"
+        ],
+        answer: 3
+      }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+    let timer;
+    let timeLeft = 15;
+    let playerName = "";
+
+    const app = document.getElementById('app');
+
+    function showStartPage(){
+      app.innerHTML = `
+        <h1>Kahoot Quiz OPC & FTC</h1>
+
+        <input type="text" id="playerName" placeholder="Masukkan Nama Anda">
+
+        <button class="start-btn" onclick="startQuiz()">
+          Mulai Quiz
+        </button>
+      `;
+    }
+
+    function startQuiz(){
+      playerName = document.getElementById('playerName').value;
+
+      if(playerName === ''){
+        alert('Masukkan nama terlebih dahulu');
+        return;
+      }
+
+      showQuestion();
+    }
+
+    function showQuestion(){
+      clearInterval(timer);
+      timeLeft = 15;
+
+      const q = questions[currentQuestion];
+
+      app.innerHTML = `
+        <div class="topbar">
+          <div>👤 ${playerName}</div>
+          <div>⏰ ${timeLeft}</div>
+        </div>
+
+        <div class="question">
+          ${q.question}
+        </div>
+
+        <div class="answers">
+          <button class="red" onclick="checkAnswer(0)">
+            ${q.options[0]}
+          </button>
+
+          <button class="blue" onclick="checkAnswer(1)">
+            ${q.options[1]}
+          </button>
+
+          <button class="yellow" onclick="checkAnswer(2)">
+            ${q.options[2]}
+          </button>
+
+          <button class="green" onclick="checkAnswer(3)">
+            ${q.options[3]}
+          </button>
+        </div>
+
+        <div class="score">
+          Skor : ${score}
+        </div>
+      `;
+
+      timer = setInterval(() => {
+        timeLeft--;
+
+        document.querySelector('.topbar div:last-child').innerHTML = `⏰ ${timeLeft}`;
+
+        if(timeLeft <= 0){
+          nextQuestion();
+        }
+      }, 1000);
+    }
+
+    function checkAnswer(index){
+      if(index === questions[currentQuestion].answer){
+        score += 100;
+      }
+
+      nextQuestion();
+    }
+
+    function nextQuestion(){
+      clearInterval(timer);
+
+      currentQuestion++;
+
+      if(currentQuestion < questions.length){
+        showQuestion();
+      }else{
+        showResult();
+      }
+    }
+
+    function showResult(){
+      app.innerHTML = `
+        <div class="center">
+          <h1>🎉 Quiz Selesai 🎉</h1>
+
+          <h2 style="margin-top:20px; color:#5b21b6;">
+            ${playerName}
+          </h2>
+
+          <h2 style="margin-top:20px;">
+            Skor Akhir : ${score}
+          </h2>
+
+          <button class="start-btn" onclick="restartQuiz()">
+            Main Lagi
+          </button>
+        </div>
+      `;
+    }
+
+    function restartQuiz(){
+      currentQuestion = 0;
+      score = 0;
+      showStartPage();
+    }
+
+    showStartPage();
+  </script>
+
+</body>
+</html>
